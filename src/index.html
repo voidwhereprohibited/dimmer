@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dimmer</title>
+<meta name="description" content="Wind the beacon and the lantern dims. Something is waiting for that. Then you play the something.">
+<style>/*FONTS*/
+:root{--foam:#eaf1dc;--lamp:#ffc978;--deep:#031316;--red:#ff6b47}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--deep);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{font:600 max(17px,2.5vmin)/1.4 "Barlow Semi Condensed",sans-serif;color:var(--foam)}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.screen{position:fixed;inset:0;display:none;padding:max(24px,7vmin) max(22px,6vw);pointer-events:none}
+.screen.on{display:flex;flex-direction:column;align-items:flex-start}
+#brief,#result,#share{background:linear-gradient(90deg,rgba(3,19,22,.94) 30%,rgba(3,19,22,.5) 62%,transparent 85%)}
+h1,h2,#call,#say,#score,#name{font-family:"Big Shoulders Stencil",sans-serif;font-weight:900;line-height:.86}
+h1{font-size:min(31vmin,25vw)}
+h2{font-size:min(14vmin,14vw);max-width:7em}
+.lede{font-size:max(19px,3.3vmin);line-height:1.28;max-width:21em;margin-top:.9em}
+#dare{color:var(--lamp);max-width:21em;margin-top:.6em}
+.press{margin-top:auto;font-size:max(19px,3.3vmin);color:var(--deep);background:var(--lamp);padding:.5em .85em;border-radius:3px}
+#best{position:absolute;right:max(22px,6vw);bottom:max(24px,7vmin);min-width:9em}
+#best ol{padding:0;list-style:none}
+#best li,.row div,#tell div{display:flex;justify-content:space-between;gap:1.6em}
+#brief .rules{display:grid;gap:.8em;margin-top:1.2em;max-width:22em;font-size:max(19px,3.2vmin);line-height:1.28}
+#tell{margin-top:2em;width:min(24em,100%);border-top:2px solid var(--lamp);padding-top:.7em}
+#tell h3{font:inherit;color:var(--lamp)}
+#call{align-items:center!important;justify-content:center;font-size:44vmin}
+#say{position:fixed;left:0;right:0;bottom:23vmin;text-align:center;font-size:min(13vmin,12vw);pointer-events:none;text-shadow:0 0 .3em var(--deep)}
+#say.bad{color:var(--red)}
+#hud{position:fixed;left:max(22px,6vw);right:max(22px,6vw);bottom:max(20px,5vmin);display:none;grid-template-columns:auto 1fr auto;gap:1em;align-items:center;pointer-events:none;background:rgba(3,19,22,.78);padding:.35em .8em;border-radius:3px}
+[data-state=round] #hud,[data-state=call] #hud{display:grid}
+#air{height:8px;background:rgba(234,241,220,.18);overflow:hidden;border-radius:4px}
+#air i{display:block;height:100%;background:var(--foam);transform-origin:left}
+#verdict{font-size:max(19px,3.3vmin);max-width:18em}
+#score{font-size:min(30vmin,27vw);color:var(--lamp);margin-top:.08em}
+.row{width:min(22em,100%);margin-top:1.4em}
+#name{display:flex;gap:.18em;font-size:min(17vmin,17vw);margin-top:auto}
+#name span{width:.72em;text-align:center;border-bottom:4px solid rgba(234,241,220,.25);opacity:.5}
+#name .at{opacity:1;border-color:var(--lamp)}#name .set{opacity:1}
+.hint{margin-top:.7em;max-width:24em}
+button{font:inherit;color:var(--foam);background:rgba(3,19,22,.6);border:2px solid var(--foam);border-radius:3px;padding:.45em .8em;cursor:pointer;pointer-events:auto}
+button:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+#mute{position:fixed;right:max(22px,6vw);top:max(20px,6vmin);display:none;border:0;padding:.3em .5em}
+[data-state=title] #mute{display:block}
+#share .do{display:flex;flex-wrap:wrap;gap:.8em;margin-top:auto}
+#copy{background:var(--lamp);color:var(--deep);border-color:var(--lamp)}
+#link{font:inherit;width:min(26em,100%);margin-top:.5em;pointer-events:auto;user-select:text;-webkit-user-select:text}
+#nogl{background:var(--deep)}
+@media (orientation:portrait){#brief,#result,#share{background:rgba(3,19,22,.86)}#title{padding-top:12vh}#best{bottom:auto;top:50vh;right:auto;left:max(22px,6vw)}h2{font-size:17vw}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A diver winds a beacon on the sea floor"></canvas>
+<div id="say" role="status"></div>
+<div id="hud"><span>Air</span><div id="air"><i></i></div><span id="pips"></span></div>
+<section id="title" class="screen"><h1>Dimmer</h1><p class="lede">Wind the beacon and your lantern dims. Something out there is waiting for that. Then you play the something.</p><p id="dare"></p><div class="press">Press any key to dive</div><div id="best"><span>Best dives</span><ol></ol></div></section>
+<section id="brief" class="screen"><h2></h2><div class="rules"></div><div id="tell"></div><div class="press">Press when ready</div></section>
+<section id="call" class="screen"></section>
+<section id="result" class="screen"><p id="verdict"></p><div id="score"></div><div class="row" id="habits"></div><div id="name"></div><p class="hint">Type three letters, or tap to change one and hold to keep it. The next diver faces your habits under this name.</p></section>
+<section id="share" class="screen"><h2 id="left"></h2><p class="lede">Send this link and someone else has to dive against you: your rhythm as the diver, your nerve as the fish.</p><div class="do"><button id="copy">Copy dive link</button><button id="again">Dive again</button></div><p class="hint" id="copied" role="status"></p><input id="link" readonly hidden aria-label="Dive link"></section>
+<section id="nogl" class="screen"><h2>No 3D here</h2><p class="lede">This browser can’t show 3D graphics. Try a current version of Chrome, Edge, Firefox or Safari.</p></section>
+<button id="mute">Sound on</button>
+<script type="module">/*SCRIPT*/</script>
+</body>
+</html>
