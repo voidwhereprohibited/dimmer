@@ -284,7 +284,7 @@ export function makeWorld(canvas) {
 
       // Average the frame time and lower the resolution while it stays slow.
       if (dt < .2) pace += (dt - pace) * .06;
-      if (++slow > 45 && pace > .0195 && quality > .6) { quality = Math.max(.6, quality * .82); slow = 0; pace = .016; fit(); }
+      if (++slow > 45 && pace > .0195 && quality > .8) { quality = Math.max(.8, quality * .82); slow = 0; pace = .016; fit(); }
     },
     info: () => gl.info.render,
     get quality() { return quality; },
