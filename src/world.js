@@ -166,7 +166,7 @@ export function makeWorld(canvas) {
   cam.add(maw);
   scene.add(cam);
 
-  let w = 0, h = 0, time = 0, turn = 0, lit = RIM, power = 1, shake = 0, dawnT = 0, prowl = -.9, flee = null, bite = 0, mode = '', drift = 0, seenAlpha = 0, slow = 0, quality = Math.min(devicePixelRatio || 1, 1.75);
+  let w = 0, h = 0, time = 0, turn = 0, lit = RIM, power = 1, shake = 0, dawnT = 0, prowl = -.9, flee = null, bite = 0, mode = '', drift = 0, seenAlpha = 0, slow = 0, pace = .016, quality = Math.min(devicePixelRatio || 1, 1.25);
   const eye = new THREE.Vector3(0, 6, 16), gaze = new THREE.Vector3(0, 1.2, 0), goal = new THREE.Vector3(), aim = new THREE.Vector3();
   const fit = () => { w = innerWidth; h = innerHeight; gl.setPixelRatio(quality); gl.setSize(w, h, false); cam.aspect = w / h; };
   addEventListener('resize', fit);
@@ -282,10 +282,12 @@ export function makeWorld(canvas) {
       }
       if (!this.blind) gl.render(scene, cam);
 
-      // step the picture down on slow machines, once it is clearly slow
-      if (dt > .028 && dt < .2) { if (++slow > 50 && quality > .6) { quality = Math.max(.6, quality * .8); slow = 0; fit(); } } else slow = Math.max(0, slow - 1);
+      // Average the frame time and lower the resolution while it stays slow.
+      if (dt < .2) pace += (dt - pace) * .06;
+      if (++slow > 45 && pace > .0195 && quality > .6) { quality = Math.max(.6, quality * .82); slow = 0; pace = .016; fit(); }
     },
     info: () => gl.info.render,
+    get quality() { return quality; },
     holdQuality(q) { quality = q; slow = -1e9; fit(); },
   };
 }
